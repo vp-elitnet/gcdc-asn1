@@ -35,7 +35,17 @@ public final class UperEncoder {
     private final static int NUM_48K = 49152;
     @SuppressWarnings("unused")
     private final static int NUM_64K = 65536;
-    
+
+    public static final class DecodeRes<T> {
+        public final T res;
+        public final int numBitsRemaining;
+
+        private DecodeRes(T res, int numBitsRemaining) {
+            this.res = res;
+            this.numBitsRemaining = numBitsRemaining;
+        }
+    }
+
     private UperEncoder(){}
 
     public static <T> byte[] encode(T obj)
@@ -57,14 +67,19 @@ public final class UperEncoder {
 
     public static <T> T decode(byte[] bytes, Class<T> classOfT) throws IllegalArgumentException,
             UnsupportedOperationException {
+        return decode(bytes, classOfT, true).res;
+    }
+
+    public static <T> DecodeRes<T> decode(byte[] bytes, Class<T> classOfT, boolean failOnTrailingData) throws IllegalArgumentException,
+            UnsupportedOperationException {
         BitBuffer bitQueue = bitBufferFromBinaryString(binaryStringFromBytes(bytes));
         T result = decode2(bitQueue, classOfT, new Annotation[] {});
-        if (bitQueue.remaining() > 7) {
+        if (failOnTrailingData && bitQueue.remaining() > 7) {
             throw new IllegalArgumentException("Can't fully decode "
                 + classOfT.getName() + ", got (" + result.getClass().getName() + "): " + result
                 + "; remaining " + bitQueue.remaining() + "  bits: " + bitQueue);
         }
-        return result;
+        return new DecodeRes<T>(result, bitQueue.remaining());
     }
 
 
